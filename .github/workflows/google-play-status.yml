@@ -28,10 +28,10 @@ jobs:
             const edit = await publisher.edits.insert({ packageName });
             const editId = edit.data.id;
             try {
-              for (const track of ['production', 'internal']) {
-                const response = await publisher.edits.tracks.get({ packageName, editId, track });
-                console.log(`TRACK ${track}`);
-                for (const release of response.data.releases || []) {
+              const tracks = await publisher.edits.tracks.list({ packageName, editId });
+              for (const response of tracks.data.tracks || []) {
+                console.log(`TRACK ${response.track}`);
+                for (const release of response.releases || []) {
                   console.log(JSON.stringify({
                     name: release.name,
                     status: release.status,
@@ -40,6 +40,10 @@ jobs:
                   }));
                 }
               }
+              const bundles = await publisher.edits.bundles.list({ packageName, editId });
+              console.log(`BUNDLES ${JSON.stringify((bundles.data.bundles || []).map((bundle) => bundle.versionCode).sort((a, b) => b - a).slice(0, 20))}`);
+              const apks = await publisher.edits.apks.list({ packageName, editId });
+              console.log(`APKS ${JSON.stringify((apks.data.apks || []).map((apk) => apk.versionCode).sort((a, b) => b - a).slice(0, 20))}`);
             } finally {
               await publisher.edits.delete({ packageName, editId });
             }
