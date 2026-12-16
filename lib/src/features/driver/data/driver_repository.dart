@@ -566,6 +566,50 @@ class DriverRepository {
         'Bezpłatny serwis został oznaczony jako wykonany.';
   }
 
+  Future<String> completeClientVisit({
+    required String token,
+    required int userId,
+    required int visitId,
+    String? completionNotes,
+  }) async {
+    final operationId = _newOperationId(userId, visitId, 'client-visit');
+    final path = '/mobile/driver/client-visits/$visitId/complete';
+    final body = <String, dynamic>{
+      'client_operation_id': operationId,
+      if (completionNotes?.trim().isNotEmpty == true)
+        'completion_notes': completionNotes!.trim(),
+    };
+
+    try {
+      final response = await _api.post(path, token: token, body: body);
+      return response['message']?.toString() ?? 'Wizyta została potwierdzona.';
+    } on ApiException catch (error) {
+      final operationStatus = error.payload['operation_status']?.toString();
+      final canRetry =
+          error.statusCode == null ||
+          (error.statusCode ?? 0) >= 500 ||
+          operationStatus == 'processing' ||
+          operationStatus == 'uncertain';
+      if (!canRetry) rethrow;
+
+      await _enqueue(
+        userId: userId,
+        operationId: operationId,
+        path: path,
+        body: body,
+        documentId: -visitId,
+        kind: 'client-visit',
+      );
+      await _offlineStore.updateDocument(userId, -visitId, {
+        'status': 'completed',
+        'confirmed_at': DateTime.now().toUtc().toIso8601String(),
+        'completion_notes': completionNotes?.trim(),
+        'offline_sync_status': 'pending',
+      });
+      return 'Wizyta zapisana offline. Zostanie wysłana po odzyskaniu zasięgu.';
+    }
+  }
+
   Future<void> _enqueue({
     required int userId,
     required String operationId,

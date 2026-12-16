@@ -63,6 +63,35 @@ void main() {
     expect(route?['_pending_operations'], 1);
   });
 
+  test('offline client visit updates only the visit collection', () async {
+    await store.writeRoute(7, {
+      'documents': [
+        {'id': 41, 'status': 'planned'},
+      ],
+      'client_visits': [
+        {
+          'id': -12,
+          'client_visit_id': 12,
+          'is_client_visit': true,
+          'status': 'planned',
+        },
+      ],
+    });
+
+    await store.updateDocument(7, -12, {
+      'status': 'completed',
+      'offline_sync_status': 'pending',
+    });
+
+    final route = await store.readRoute(7);
+    final document = (route?['documents'] as List).single as Map;
+    final visit = (route?['client_visits'] as List).single as Map;
+
+    expect(document['status'], 'planned');
+    expect(visit['status'], 'completed');
+    expect(visit['offline_sync_status'], 'pending');
+  });
+
   test('manual retry unblocks rejected operations', () async {
     await store.writeQueue(7, [
       {

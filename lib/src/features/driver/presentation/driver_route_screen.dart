@@ -61,7 +61,10 @@ class _DriverRouteScreenState extends ConsumerState<DriverRouteScreen>
         final offline = data['_offline'] == true;
         final pendingOperations = _int(data['_pending_operations']);
         final syncError = data['_sync_error']?.toString();
-        final documents = _list(data['documents']);
+        final documents = [
+          ..._list(data['documents']),
+          ..._list(data['client_visits']),
+        ];
         final products = _list(data['products']);
         final routes = _list(data['routes']);
         final selected = _map(data['selected_route']);
@@ -179,7 +182,9 @@ class _DriverRouteScreenState extends ConsumerState<DriverRouteScreen>
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
-                        Text('${_int(statistics?['route_points'])} pkt'),
+                        Text(
+                          '${_int(statistics?['route_points']) + _int(statistics?['client_visits'])} pkt',
+                        ),
                       ],
                     ),
                   ),
@@ -262,29 +267,312 @@ class _DriverRouteScreenState extends ConsumerState<DriverRouteScreen>
                 )
               else
                 for (var index = 0; index < documents.length; index++) ...[
-                  _StopCard(
-                    index: index + 1,
-                    document: documents[index],
-                    products: products,
-                    isNext:
-                        '${data['next_document_id']}' ==
-                        '${documents[index]['id']}',
-                    isSkipped:
-                        !_isServed(documents[index]) &&
-                        documents
-                            .skip(index + 1)
-                            .any(
-                              (document) => document['status'] == 'completed',
-                            ),
-                    canServeToday: _isToday(documents[index]['planned_at']),
-                    onRefresh: () => ref.invalidate(driverRouteProvider),
-                  ),
+                  if (documents[index]['is_client_visit'] == true)
+                    _ClientVisitCard(
+                      index: index + 1,
+                      visit: documents[index],
+                      isNext:
+                          '${data['next_document_id']}' ==
+                          '${documents[index]['id']}',
+                      canConfirmToday: _isToday(documents[index]['planned_at']),
+                      onRefresh: () => ref.invalidate(driverRouteProvider),
+                    )
+                  else
+                    _StopCard(
+                      index: index + 1,
+                      document: documents[index],
+                      products: products,
+                      isNext:
+                          '${data['next_document_id']}' ==
+                          '${documents[index]['id']}',
+                      isSkipped:
+                          !_isServed(documents[index]) &&
+                          documents
+                              .skip(index + 1)
+                              .any(
+                                (document) => document['status'] == 'completed',
+                              ),
+                      canServeToday: _isToday(documents[index]['planned_at']),
+                      onRefresh: () => ref.invalidate(driverRouteProvider),
+                    ),
                   const SizedBox(height: 10),
                 ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _ClientVisitCard extends ConsumerStatefulWidget {
+  const _ClientVisitCard({
+    required this.index,
+    required this.visit,
+    required this.isNext,
+    required this.canConfirmToday,
+    required this.onRefresh,
+  });
+
+  final int index;
+  final Map<String, dynamic> visit;
+  final bool isNext;
+  final bool canConfirmToday;
+  final VoidCallback onRefresh;
+
+  @override
+  ConsumerState<_ClientVisitCard> createState() => _ClientVisitCardState();
+}
+
+class _ClientVisitCardState extends ConsumerState<_ClientVisitCard> {
+  bool _busy = false;
+
+  Future<void> _confirmVisit() async {
+    final notes = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Potwierdź wizytę'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Potwierdzenie zapisze dokładną datę, godzinę i kierowcę. Nie powstanie WZ ani PZ.',
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: notes,
+              minLines: 2,
+              maxLines: 4,
+              maxLength: 2000,
+              decoration: const InputDecoration(
+                labelText: 'Notatka po wizycie (opcjonalnie)',
+                hintText: 'Np. oferta przekazana, klient przeszkolony',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Anuluj'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.check_circle_outline),
+            label: const Text('Potwierdzam wizytę'),
+          ),
+        ],
+      ),
+    );
+    final completionNotes = notes.text.trim();
+    notes.dispose();
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final session = ref.read(authControllerProvider).session!;
+      final message = await ref
+          .read(driverRepositoryProvider)
+          .completeClientVisit(
+            token: session.token,
+            userId: session.user.id,
+            visitId: _int(widget.visit['client_visit_id']),
+            completionNotes: completionNotes,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+      widget.onRefresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final client = _map(widget.visit['client']) ?? const {};
+    final location = _map(widget.visit['location']);
+    final completed = widget.visit['status'] == 'completed';
+    final clientName = client['name']?.toString() ?? 'Klient';
+    final locationName = location?['name']?.toString().trim() ?? '';
+    final address = location?['address']?.toString().trim().isNotEmpty == true
+        ? location!['address'].toString()
+        : widget.visit['delivery_address']?.toString() ?? '';
+    final phone = location?['phone']?.toString().trim().isNotEmpty == true
+        ? location!['phone'].toString()
+        : client['phone']?.toString() ?? '';
+    final purpose =
+        widget.visit['visit_type_label']?.toString() ?? 'Wizyta u klienta';
+    final notes = widget.visit['notes']?.toString().trim() ?? '';
+    final completionNotes =
+        widget.visit['completion_notes']?.toString().trim() ?? '';
+    final destination = _documentDestination(widget.visit);
+
+    return Card(
+      color: completed
+          ? WntColors.successSoft
+          : widget.isNext
+          ? const Color(0xFFF3E8FF)
+          : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: completed ? WntColors.success : const Color(0xFF9333EA),
+          width: widget.isNext ? 2 : 1,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  backgroundColor: const Color(0xFF7E22CE),
+                  foregroundColor: Colors.white,
+                  child: Text('${widget.index}'),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.handshake_outlined,
+                            size: 19,
+                            color: Color(0xFF7E22CE),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'WIZYTA U KLIENTA',
+                            style: TextStyle(
+                              color: Color(0xFF7E22CE),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        locationName.isEmpty
+                            ? clientName
+                            : '$clientName - $locationName',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      if (address.isNotEmpty)
+                        Text(
+                          address,
+                          style: const TextStyle(color: WntColors.muted),
+                        ),
+                    ],
+                  ),
+                ),
+                if (completed)
+                  const Icon(Icons.check_circle, color: WntColors.success),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFAF5FF),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    purpose,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  if (notes.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(notes),
+                  ],
+                ],
+              ),
+            ),
+            if (completed) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Potwierdzono: ${widget.visit['confirmed_at'] ?? ''}',
+                style: const TextStyle(
+                  color: WntColors.success,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (completionNotes.isNotEmpty) Text(completionNotes),
+            ] else ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed:
+                          _busy ||
+                              !widget.canConfirmToday ||
+                              _int(widget.visit['client_visit_id']) < 1
+                          ? null
+                          : _confirmVisit,
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Potwierdzam wizytę'),
+                    ),
+                  ),
+                  if (phone.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      tooltip: 'Zadzwoń',
+                      onPressed: () async {
+                        final normalized = phone.replaceAll(
+                          RegExp(r'[^0-9+]'),
+                          '',
+                        );
+                        if (normalized.isNotEmpty) {
+                          await launchUrl(Uri(scheme: 'tel', path: normalized));
+                        }
+                      },
+                      icon: const Icon(Icons.phone_outlined),
+                    ),
+                  ],
+                  if (destination != null) ...[
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      tooltip: 'Nawiguj',
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => DriverNavigationScreen(
+                              destinations: [destination],
+                              title: destination.title,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.navigation_outlined),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

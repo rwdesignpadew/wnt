@@ -55,12 +55,14 @@ class OfflineStore {
       final raw = await _readJson(file);
       if (raw is! Map) return;
       final route = raw.cast<String, dynamic>();
-      final documents = route['documents'];
-      if (documents is! List) return;
-      for (final value in documents) {
-        if (value is Map && '${value['id']}' == '$documentId') {
-          value.addAll(changes);
-          break;
+      for (final collectionKey in ['documents', 'client_visits']) {
+        final documents = route[collectionKey];
+        if (documents is! List) continue;
+        for (final value in documents) {
+          if (value is Map && '${value['id']}' == '$documentId') {
+            value.addAll(changes);
+            break;
+          }
         }
       }
       route['_offline'] = true;
