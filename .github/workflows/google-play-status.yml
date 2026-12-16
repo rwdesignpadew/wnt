@@ -15,7 +15,7 @@ jobs:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           npm install --no-save googleapis@144
-          cat > "$RUNNER_TEMP/google-play-status.cjs" <<'NODE'
+          cat > "$GITHUB_WORKSPACE/google-play-status.cjs" <<'NODE'
           const { google } = require('googleapis');
 
           async function main() {
@@ -50,4 +50,4 @@ jobs:
             process.exit(1);
           });
           NODE
-          node "$RUNNER_TEMP/google-play-status.cjs"
+          node "$GITHUB_WORKSPACE/google-play-status.cjs"
