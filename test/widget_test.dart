@@ -105,6 +105,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('pole uwag do WZ nie jest ukrywane przy serwisie', () {
+    final source = File(
+      'lib/src/features/driver/presentation/driver_service_screen.dart',
+    ).readAsStringSync();
+
+    expect(source, contains("'Uwagi do WZ / opis serwisu *'"));
+    expect(source, contains("'Uwagi do WZ (opcjonalnie)'"));
+    expect(source, isNot(contains('if (!hasSelectedService)')));
+    expect(source, isNot(contains("'Opis serwisu / usterki *'")));
+  });
+
   testWidgets(
     'prywatny klient płaci netto, a checkbox faktury przełącza cenę na brutto',
     (tester) async {

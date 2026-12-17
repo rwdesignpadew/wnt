@@ -1657,24 +1657,6 @@ class _DriverServiceScreenState extends ConsumerState<DriverServiceScreen> {
                     ),
                   ),
                 ],
-                if (hasSelectedService) ...[
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _notes,
-                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                    minLines: 3,
-                    maxLines: 5,
-                    maxLength: 2000,
-                    decoration: const InputDecoration(
-                      labelText: 'Opis serwisu / usterki *',
-                      hintText:
-                          'Czego dotyczył serwis, co było uszkodzone i co wykonano',
-                      helperText:
-                          'Opis trafi do zgłoszenia serwisowego i dokumentu WZ.',
-                      prefixIcon: Icon(Icons.build_outlined),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -2387,18 +2369,24 @@ class _DriverServiceScreenState extends ConsumerState<DriverServiceScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  if (!hasSelectedService)
-                    TextField(
-                      controller: _notes,
-                      onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                      minLines: 2,
-                      maxLines: 4,
-                      decoration: const InputDecoration(
-                        labelText: 'Dodatkowe uwagi do WZ',
-                        hintText:
-                            'Np. numer magazynu lub informacja dla odbiorcy',
-                      ),
+                  TextField(
+                    controller: _notes,
+                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: InputDecoration(
+                      labelText: hasSelectedService
+                          ? 'Uwagi do WZ / opis serwisu *'
+                          : 'Uwagi do WZ (opcjonalnie)',
+                      hintText: hasSelectedService
+                          ? 'Co wykonano, co było uszkodzone lub informacja dla odbiorcy'
+                          : 'Np. numer magazynu lub informacja dla odbiorcy',
+                      helperText: hasSelectedService
+                          ? 'Wymagane przy serwisie. Tekst trafi również na WZ.'
+                          : null,
+                      prefixIcon: const Icon(Icons.notes_outlined),
                     ),
+                  ),
                 ],
               ),
             ),
