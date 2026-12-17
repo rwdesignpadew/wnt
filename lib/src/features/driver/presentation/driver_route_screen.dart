@@ -61,10 +61,15 @@ class _DriverRouteScreenState extends ConsumerState<DriverRouteScreen>
         final offline = data['_offline'] == true;
         final pendingOperations = _int(data['_pending_operations']);
         final syncError = data['_sync_error']?.toString();
-        final documents = [
-          ..._list(data['documents']),
-          ..._list(data['client_visits']),
-        ];
+        final documents =
+            [..._list(data['documents']), ..._list(data['client_visits'])]
+              ..sort((left, right) {
+                final leftSequence =
+                    (left['route_sequence'] as num?)?.toInt() ?? 999999;
+                final rightSequence =
+                    (right['route_sequence'] as num?)?.toInt() ?? 999999;
+                return leftSequence.compareTo(rightSequence);
+              });
         final products = _list(data['products']);
         final routes = _list(data['routes']);
         final selected = _map(data['selected_route']);
