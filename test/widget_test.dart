@@ -275,6 +275,11 @@ void main() {
     expect(find.text('25.83 zł'), findsWidgets);
     expect(find.text('Cena do zapłaty: 25.83 zł'), findsOneWidget);
     expect(find.text('Klient chce fakturę VAT'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Stałe uwagi do WZ/FV'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Stałe uwagi do WZ/FV'), findsOneWidget);
     expect(find.text('Wjazd od strony magazynu.'), findsOneWidget);
     expect(tester.takeException(), isNull);
