@@ -2324,73 +2324,80 @@ class _DriverServiceScreenState extends ConsumerState<DriverServiceScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  if (widget.document['status']?.toString() != 'completed' &&
-                      permanentDocumentNotes.isNotEmpty) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        border: Border.all(color: const Color(0xFF3B82F6)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.description_outlined,
-                            color: Color(0xFF1D4ED8),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Stałe uwagi do WZ/FV',
-                                  style: TextStyle(
-                                    color: Color(0xFF1E3A8A),
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  permanentDocumentNotes,
-                                  style: const TextStyle(
-                                    color: Color(0xFF1E3A8A),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _notes,
-                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      labelText: hasSelectedService
-                          ? 'Uwagi do WZ / opis serwisu *'
-                          : 'Uwagi do WZ (opcjonalnie)',
-                      hintText: hasSelectedService
-                          ? 'Co wykonano, co było uszkodzone lub informacja dla odbiorcy'
-                          : 'Np. numer magazynu lub informacja dla odbiorcy',
-                      helperText: hasSelectedService
-                          ? 'Wymagane przy serwisie. Tekst trafi również na WZ.'
-                          : null,
-                      prefixIcon: const Icon(Icons.notes_outlined),
-                    ),
-                  ),
                 ],
               ),
             ),
           ],
+          const SizedBox(height: 14),
+          _Section(
+            title: 'Uwagi do WZ',
+            child: Column(
+              children: [
+                if (widget.document['status']?.toString() != 'completed' &&
+                    permanentDocumentNotes.isNotEmpty) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      border: Border.all(color: const Color(0xFF3B82F6)),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.description_outlined,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Stałe uwagi do WZ/FV',
+                                style: TextStyle(
+                                  color: Color(0xFF1E3A8A),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                permanentDocumentNotes,
+                                style: const TextStyle(
+                                  color: Color(0xFF1E3A8A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: _notes,
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    labelText: hasSelectedService
+                        ? 'Uwagi do WZ / opis serwisu *'
+                        : 'Uwagi do WZ (opcjonalnie)',
+                    hintText: hasSelectedService
+                        ? 'Co wykonano, co było uszkodzone lub informacja dla odbiorcy'
+                        : 'Np. numer magazynu lub informacja dla odbiorcy',
+                    helperText: hasSelectedService
+                        ? 'Wymagane przy serwisie. Tekst trafi również na WZ.'
+                        : null,
+                    prefixIcon: const Icon(Icons.notes_outlined),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 14),
           _Section(
             title: 'Podpis klienta',

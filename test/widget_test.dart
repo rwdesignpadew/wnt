@@ -116,6 +116,51 @@ void main() {
     expect(source, isNot(contains("'Opis serwisu / usterki *'")));
   });
 
+  testWidgets('uwagi do WZ są widoczne przy płatności przelewem', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: WntTheme.light(),
+          home: DriverServiceScreen(
+            document: const {
+              'id': 3200,
+              'status': 'planned',
+              'payment_method': 'transfer',
+              'available_product_ids': [1],
+              'items': [],
+              'client': {
+                'name': 'Klient przelewowy',
+                'recurring_invoice_enabled': false,
+              },
+            },
+            products: const [
+              {
+                'id': 1,
+                'name': 'Woda testowa',
+                'kind': 'product',
+                'unit': 'szt.',
+                'default_price': 10,
+                'vat_rate': 23,
+              },
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Uwagi do WZ'), findsOneWidget);
+    expect(find.text('Uwagi do WZ (opcjonalnie)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'prywatny klient płaci netto, a checkbox faktury przełącza cenę na brutto',
     (tester) async {
